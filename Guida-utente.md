@@ -1,0 +1,57 @@
+# Guida utente
+
+Dal piano settimanale alla spesa, su Android e sul web.
+
+## Inizia da un piano
+
+1. Apri **I miei piani** e crea un piano con un nome riconoscibile.
+2. Attivalo e apri **La settimana**.
+3. Scegli un giorno e aggiungi un pasto con tipo, orario ed eventuali note.
+4. Organizza il pasto in portate e aggiungi ingredienti, quantità e unità.
+5. Salva e consulta la settimana; Android offre anche il riepilogo degli ingredienti.
+
+Android permette inoltre di importare ed esportare i piani nel formato JSON `.dr`.
+
+## Scegli dove conservare i dati
+
+| Modalità | Disponibilità | Comportamento                                             |
+| -------- | ------------- | --------------------------------------------------------- |
+| Locale   | Android       | Usa il dispositivo senza account e senza sincronizzazione |
+| Account  | Android e web | Condivide piani e spesa tramite il backend configurato    |
+
+L’accesso può avvenire con email/password oppure con Google, se configurato dal
+gestore. I dati locali e quelli dei diversi account sono separati. Nel passaggio
+al cloud non dare per scontata un’importazione automatica dei dati locali.
+
+In modalità cloud Android conserva una cache consultabile. Le modifiche richiedono
+una sessione valida e i controlli di disponibilità della rete. Se due dispositivi
+salvano dalla stessa revisione, il server segnala un conflitto. Su Android puoi
+scegliere la copia server o mantenere quella locale dalla gestione del conflitto;
+sul web ricarica i dati prima di riprovare. La scelta può sostituire una delle copie:
+controlla le modifiche prima di confermare.
+
+## Organizza la spesa
+
+Crea una lista e importa gli ingredienti dal piano, oppure aggiungili manualmente.
+Segna gli acquisti mentre fai la spesa. Per gli alimenti freschi le quantità e lo
+stato possono essere distinti per giorno. Giorno di acquisto e giorno di utilizzo
+sono informazioni diverse.
+
+La guida [Spesa e promemoria](https://github.com/TatoniMatteo/DietReminder/wiki/Spesa-e-promemoria) descrive categorie,
+filtri e notifiche; la guida [Widget Android](https://github.com/TatoniMatteo/DietReminder/wiki/Widget-Android) spiega
+come consultare pasti e spesa senza aprire l’app.
+
+## Personalizza e proteggi il tuo spazio
+
+Nelle impostazioni scegli lingua, tema e densità. Su Android puoi impostare i
+promemoria dei pasti; quelli della spesa sono configurabili anche dal web ma
+vengono recapitati da Android. Le preferenze grafiche restano sul dispositivo.
+
+Per recuperare la password usa il codice ricevuto via email. Per cambiarla da
+autenticato servono password attuale, nuova password e conferma; l’operazione
+revoca le sessioni. I backup Google Drive sono opzionali e richiedono un consenso
+separato dall’accesso Google. Consulta [Google e backup](https://github.com/TatoniMatteo/DietReminder/wiki/Google-e-backup).
+
+---
+
+[Indice della documentazione](https://github.com/TatoniMatteo/DietReminder/wiki/Home)

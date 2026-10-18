@@ -1,0 +1,1 @@
+[Diet Reminder](https://github.com/TatoniMatteo/DietReminder) · [Indice](https://github.com/TatoniMatteo/DietReminder/wiki/Home) · [Segnala un problema](https://github.com/TatoniMatteo/DietReminder/issues)
