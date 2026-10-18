@@ -8,7 +8,7 @@ idempotenti. I dati Compose risiedono nel volume `dietreminder_postgres_data`.
 
 Flyway applica all'avvio gli script in
 `backend/src/main/resources/db/migration/`; Hibernate verifica lo schema senza
-modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V6__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
+modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V7__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
 `:backend:integrationTest` prima di distribuirle.
 
 Gli eventuali vecchi file H2 in `backend/data/` sono conservati e ignorati da Git
@@ -41,6 +41,12 @@ Il corpo dei messaggi di verifica contiene il codice necessario alla consegna:
 proteggi accesso e backup del database. I codici usati e i relativi messaggi vengono
 rimossi alla verifica. Non modificare manualmente stati o contatori per aggirare
 la valutazione amministrativa.
+
+La migrazione V6 aggiorna soltanto gli account già collegati a Google che erano
+in `PENDING_EMAIL`: email verificata, stato `PENDING_APPROVAL` per gli utenti o
+`APPROVED` per gli amministratori, revisione incrementata, evento e notifica
+accodati. Rimuove i codici e le email di verifica di questi account. Le registrazioni
+email/password conservano il requisito del codice.
 
 ## Database Android
 

@@ -76,6 +76,23 @@ backend non configura ancora una catena di proxy fidati: più utenti web possono
 quindi condividere la stessa quota. Prima di un utilizzo pubblico occorre definire
 e verificare questa configurazione; alzare la quota non risolve l’identificazione.
 
+## Aspetto delle notifiche email
+
+Verifica email, attesa approvazione, approvazione, rifiuto, benvenuto amministratore
+e recupero password condividono un template HTML con logo incorporato, palette
+verde, card leggibile su mobile e istruzioni sul passo successivo. Le email con
+codice ne evidenziano valore e scadenza; quelle di rifiuto includono la motivazione.
+
+Ogni messaggio include una versione testuale alternativa. Il logo è un allegato
+inline CID, senza download di immagini esterne, font remoti o script. I contenuti
+dinamici sono codificati per evitare l’inserimento di HTML dalle motivazioni.
+Il mittente resta configurabile con `AUTH_MAIL_FROM`.
+
+Il template è in `NotificationTemplates.kt`; il logo PNG in
+`backend/src/main/resources/mail/logo.png` deriva da `branding/logo.svg`.
+L’aspetto può variare tra client email: layout a tabelle e stili inline riducono
+le differenze. Il collaudo locale con Mailpit verifica HTML, testo e immagine.
+
 ---
 
 [Indice della documentazione](https://github.com/TatoniMatteo/DietReminder/wiki/Home)

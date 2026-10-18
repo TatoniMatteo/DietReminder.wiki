@@ -6,9 +6,11 @@ Gestione utenti, privilegi e pubblicazione della policy di compatibilità.
 
 Su una nuova installazione, **il primo account creato diventa automaticamente
 amministratore**, sia registrandosi con email/password sia accedendo con Google.
-Il ruolo `ADMIN` è riservato nella prima sessione, ma **anche il primo amministratore
-deve confermare l’email**, compreso chi usa Google. Prima della verifica non può
-accedere ai dati né alla dashboard. Dopo la conferma viene attivato automaticamente:
+Il ruolo `ADMIN` è riservato nella prima sessione. Con email/password **anche il
+primo amministratore deve confermare l’email** prima di accedere ai dati o alla
+dashboard. Con Google la verifica del provider è sufficiente: non viene mai
+richiesto un codice email di Diet Reminder. Dopo la verifica, del codice o del
+provider secondo il metodo scelto, il primo amministratore è attivato automaticamente:
 non serve l’approvazione di un amministratore ancora inesistente. Gli account
 successivi nascono con ruolo `USER` e richiedono l’approvazione.
 
@@ -18,7 +20,7 @@ assegnazione; il primo account effettivamente salvato diventa amministratore.
 
 ## Benvenuto dell’amministratore
 
-Al primo accesso dopo la verifica, web e Android mostrano un popup che spiega:
+Al primo accesso con account attivo, web e Android mostrano un popup che spiega:
 
 - **Poteri:** approvare/rifiutare richieste, assegnare permessi, gestire utenti e
   sessioni, pubblicare la policy degli aggiornamenti Android.
@@ -33,7 +35,8 @@ rimanda al pannello web.
 
 ## Valutazione delle richieste
 
-1. L’utente registra l’account e conferma il codice ricevuto via email.
+1. L’utente registra l’account: con email/password conferma il codice ricevuto;
+   con Google l’email è già verificata dal provider.
 2. Apri **Amministrazione → Utenti** e filtra **In attesa di approvazione**.
 3. Seleziona **Valuta richiesta**, controlla l’identità e scegli i permessi.
 4. Approva, oppure rifiuta indicando una motivazione (massimo 1.000 caratteri).

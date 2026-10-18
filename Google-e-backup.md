@@ -51,10 +51,18 @@ Se esiste già un account con la stessa email, accedi prima con la password e us
 **Collega Google** nelle impostazioni: non vengono collegati account per sola
 coincidenza di email.
 
-Per ogni **nuova** registrazione Google serve anche il codice di verifica inviato
-da Diet Reminder, seguito dall’approvazione dell’amministratore. L’email verificata
-nel token Google non sostituisce questo percorso. Il primo amministratore deve
-confermare il codice ma viene poi attivato automaticamente.
+**Con Google non viene mai richiesto il codice di verifica email di Diet Reminder.**
+Il backend accetta soltanto token Google validi con `email_verified=true` e nonce
+monouso: firma, destinatario e scadenza continuano a essere verificati.
+
+Un nuovo utente Google passa direttamente a **In attesa di approvazione**; serve
+comunque la decisione dell’amministratore e l’assegnazione dei permessi. Il primo
+account di una nuova installazione, invece, è già amministratore e accede subito,
+con il popup che ne spiega poteri e responsabilità.
+
+Gli account Google che attendevano il codice nel flusso precedente vengono
+aggiornati dalla migrazione V6, senza richiedere conferme manuali. I vecchi codici
+sono invalidati e viene accodata una notifica del nuovo stato.
 
 Il consenso per Drive è separato dall'accesso. Dalle impostazioni puoi collegarlo,
 creare una copia, ripristinarla, eliminarla o scollegare l'account. L'autorizzazione

@@ -33,7 +33,7 @@ controlla le modifiche prima di confermare.
 ## Attiva un nuovo account
 
 La modalità locale Android resta utilizzabile senza registrazione. Per un nuovo
-account cloud, con email/password **o Google**, il percorso è:
+account cloud con email/password, il percorso è:
 
 | Stato | Cosa fare |
 | --- | --- |
@@ -42,7 +42,11 @@ account cloud, con email/password **o Google**, il percorso è:
 | Approvato | Accedi alle funzioni consentite dai permessi assegnati |
 | Rifiutato | Leggi la motivazione e contatta il gestore per chiarimenti |
 
-Il codice vale 24 ore. **Invia un nuovo codice** invalida quello precedente;
+**Con Google il primo passaggio è già completato dal provider:** non devi
+inserire codici email di Diet Reminder. Attendi soltanto l’approvazione
+dell’amministratore; se sei il primo amministratore accedi direttamente.
+
+Il codice per la registrazione email/password vale 24 ore. **Invia un nuovo codice** invalida quello precedente;
 attendi almeno un minuto tra due invii. Il codice è associato al tuo account:
 accedi allo stesso account per inserirlo. Non è un codice per cambiare password.
 
@@ -51,8 +55,8 @@ cronologia, senza consentire l’accesso ai dati cloud. **Controlla stato** aggi
 la schermata; vengono eseguiti anche controlli periodici. Le transizioni dopo la
 verifica e la decisione amministrativa sono notificate via email.
 
-Il primo account di una nuova installazione è amministratore: deve verificare
-l’email e poi viene attivato automaticamente. Al primo ingresso un popup ne spiega
+Il primo account di una nuova installazione è amministratore: con email/password deve verificare
+l’email e poi viene attivato automaticamente; con Google accede direttamente. Al primo ingresso un popup ne spiega
 poteri e responsabilità. Vedi [Amministrazione e aggiornamenti](https://github.com/TatoniMatteo/DietReminder/wiki/Amministrazione-e-aggiornamenti).
 
 Se una sezione è in sola lettura o un’operazione è indisponibile, chiedi al gestore
