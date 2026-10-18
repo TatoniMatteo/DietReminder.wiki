@@ -14,7 +14,10 @@ docker push registry.example.com/dietreminder/backend:1.3.0
 
 Sul server copia `compose.yaml` e prepara un `.env` dedicato: password database
 nuova, `COMPOSE_PROFILES=` per disattivare Mailpit e parametri SMTP reali con
-autenticazione e STARTTLS. Senza SMTP il recupero password non è operativo.
+autenticazione e STARTTLS. SMTP è necessario per le nuove registrazioni, la verifica email e le notifiche
+di approvazione, oltre al recupero password. Senza un mittente configurato le
+nuove registrazioni vengono rifiutate; se SMTP è temporaneamente irraggiungibile,
+i messaggi di registrazione restano in coda e vengono ritentati.
 Lascia API e PostgreSQL su loopback e pubblica il backend attraverso un reverse
 proxy HTTPS; configura l'URL HTTPS dell'app con `-PbackendBaseUrl=https://api.example.com/`.
 
@@ -45,7 +48,7 @@ configurabile. Arresta prima il backend Compose per liberare la porta 8080.
 | `BACKEND_BIND_ADDRESS`, `WEB_BIND_ADDRESS`                      | Interfacce esposte; predefinito loopback            |
 | `COMPOSE_PROFILES`                                              | `dev` abilita Mailpit; vuoto in produzione          |
 | `WEB_SECURE_COOKIES`                                            | `true` per il web pubblicato via HTTPS              |
-| `SPRING_MAIL_*`, `SMTP_AUTH`, `SMTP_STARTTLS`, `AUTH_MAIL_FROM` | Consegna email di recupero                          |
+| `SPRING_MAIL_*`, `SMTP_AUTH`, `SMTP_STARTTLS`, `AUTH_MAIL_FROM` | Verifica email, stato registrazione e recupero                          |
 | `AUTH_SESSION_HOURS`                                            | Durata delle sessioni; predefinita 720 ore          |
 | `AUTH_ATTEMPT_LIMIT`                                            | Tentativi per finestra di 15 minuti; predefinito 30 |
 | `GOOGLE_*`                                                      | Accesso e backup opzionali: vedere la guida Google  |

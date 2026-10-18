@@ -6,12 +6,61 @@ Gestione utenti, privilegi e pubblicazione della policy di compatibilità.
 
 Su una nuova installazione, **il primo account creato diventa automaticamente
 amministratore**, sia registrandosi con email/password sia accedendo con Google.
-Il ruolo `ADMIN` è già presente nella prima sessione: sul web compare subito
-**Amministrazione**. Gli account successivi nascono con ruolo `USER`.
+Il ruolo `ADMIN` è riservato nella prima sessione, ma **anche il primo amministratore
+deve confermare l’email**, compreso chi usa Google. Prima della verifica non può
+accedere ai dati né alla dashboard. Dopo la conferma viene attivato automaticamente:
+non serve l’approvazione di un amministratore ancora inesistente. Gli account
+successivi nascono con ruolo `USER` e richiedono l’approvazione.
 
 La decisione è serializzata da PostgreSQL: se arrivano più registrazioni insieme,
 una sola riceve il ruolo iniziale. Una registrazione annullata non consuma questa
 assegnazione; il primo account effettivamente salvato diventa amministratore.
+
+## Benvenuto dell’amministratore
+
+Al primo accesso dopo la verifica, web e Android mostrano un popup che spiega:
+
+- **Poteri:** approvare/rifiutare richieste, assegnare permessi, gestire utenti e
+  sessioni, pubblicare la policy degli aggiornamenti Android.
+- **Doveri:** verificare le richieste, concedere solo i permessi necessari,
+  proteggere le credenziali e la riservatezza, controllare il registro delle azioni
+  e mantenere almeno un amministratore attivo.
+
+La conferma **Ho capito, continua** viene salvata sul server per account: dopo il
+salvataggio il popup non ricompare su altri dispositivi. Se il salvataggio fallisce,
+resta aperto con la possibilità di riprovare. Su Android la gestione amministrativa
+rimanda al pannello web.
+
+## Valutazione delle richieste
+
+1. L’utente registra l’account e conferma il codice ricevuto via email.
+2. Apri **Amministrazione → Utenti** e filtra **In attesa di approvazione**.
+3. Seleziona **Valuta richiesta**, controlla l’identità e scegli i permessi.
+4. Approva, oppure rifiuta indicando una motivazione (massimo 1.000 caratteri).
+5. La decisione viene registrata nell’audit e notificata all’utente via email.
+
+La richiesta non può essere approvata prima della verifica dell’email. Due
+valutazioni concorrenti sulla stessa revisione producono un conflitto: ricarica
+prima di decidere. Le richieste rifiutate rimangono consultabili e non possono
+accedere all’app; l’interfaccia attuale non prevede la loro riapertura.
+
+| Permesso | Accesso consentito |
+| --- | --- |
+| `WORKSPACE_READ` | Consultare piani e spesa; obbligatorio per approvare |
+| `DIETS_WRITE` | Creare e modificare piani, pasti e ingredienti |
+| `SHOPPING_WRITE` | Creare e modificare liste e acquisti |
+| `PROFILE_WRITE` | Modificare il proprio profilo |
+| `BACKUP_MANAGE` | Collegare e gestire i backup Google Drive |
+
+Per il ripristino di un backup servono anche i permessi di modifica di piani,
+spesa e profilo. I permessi sono verificati dal backend, incluse le API di
+sincronizzazione precedenti; nascondere un pulsante non costituisce il controllo
+di autorizzazione. Il ruolo `ADMIN` dispone di tutti i permessi dopo l’attivazione
+e non è assegnabile mediante la valutazione di una richiesta.
+
+Gli utenti già approvati possono ricevere permessi aggiornati dallo stesso
+pannello. Le modifiche sono operative sul server dalle richieste successive;
+i client aggiornano periodicamente lo stato dell’account.
 
 ## Almeno un amministratore attivo
 
@@ -26,7 +75,9 @@ amministratori; non offre ancora la gestione dei ruoli. Se servono ulteriori
 amministratori, un operatore PostgreSQL può promuovere un account già identificato:
 
 ```sql
-UPDATE accounts SET role = 'ADMIN' WHERE id = 'ID-DELL-ACCOUNT-VERIFICATO';
+UPDATE accounts SET role = 'ADMIN'
+WHERE id = 'ID-DELL-ACCOUNT-VERIFICATO'
+  AND enabled AND email_verified AND enrollment_status = 'APPROVED';
 ```
 
 ## Aggiornamento di installazioni esistenti
@@ -41,6 +92,12 @@ La regola è gestita dai trigger della tabella `accounts` e dalla riga interna d
 `account_administration_guard`. Quest’ultima conserva lo stato di inizializzazione
 e il conteggio degli amministratori attivi; non va modificata per aggirare il
 vincolo. La migrazione viene applicata all’avvio del nuovo backend.
+
+La successiva `V5__account_verification_and_approval.sql` mantiene gli account
+preesistenti verificati e approvati, con i permessi completi, per preservarne
+l’accesso. L’obbligo di verifica e valutazione riguarda le nuove registrazioni.
+Anche gli amministratori preesistenti ricevono il popup alla prima apertura con
+il nuovo client; la conferma viene poi conservata nell’account.
 
 ## Area amministrativa
 

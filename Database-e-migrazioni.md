@@ -8,7 +8,7 @@ idempotenti. I dati Compose risiedono nel volume `dietreminder_postgres_data`.
 
 Flyway applica all'avvio gli script in
 `backend/src/main/resources/db/migration/`; Hibernate verifica lo schema senza
-modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V5__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
+modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V6__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
 `:backend:integrationTest` prima di distribuirle.
 
 Gli eventuali vecchi file H2 in `backend/data/` sono conservati e ignorati da Git
@@ -23,6 +23,24 @@ docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES
 # Il file contiene dati personali: conservalo fuori dal repository.
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backup.sql
 ```
+
+## Verifica e approvazione degli account
+
+La migrazione V5 aggiunge stato, verifica email, permessi, revisione e conferma del
+benvenuto amministratore agli account. `enrollment_events` conserva la cronologia;
+`account_mail_outbox` conserva i messaggi da inviare. I codici sono casuali e salvati
+come hash in `account_tokens`, con scadenza e scopo `VERIFY_EMAIL`.
+
+Decisioni e notifiche in uscita vengono salvate nella stessa transazione. Il
+worker SMTP ritenta gli errori con attesa crescente fino a un’ora tra i tentativi;
+le righe inviate vengono eliminate dopo 30 giorni. I messaggi di verifica scaduti
+o invalidati sono eliminati dalla coda. La consegna può essere ripetuta se il
+server si arresta dopo l’invio e prima della conferma nel database.
+
+Il corpo dei messaggi di verifica contiene il codice necessario alla consegna:
+proteggi accesso e backup del database. I codici usati e i relativi messaggi vengono
+rimossi alla verifica. Non modificare manualmente stati o contatori per aggirare
+la valutazione amministrativa.
 
 ## Database Android
 

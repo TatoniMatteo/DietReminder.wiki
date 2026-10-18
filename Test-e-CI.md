@@ -44,10 +44,18 @@ singolo del codice e l’accesso con la nuova password. Gli account temporanei s
 registrati in `web/test-results/`; `scripts/cleanup-test-accounts.py` elimina solo
 le coppie ID/email di test esatte, sul Compose locale. Eseguilo prima di una nuova
 suite manuale Playwright, che sostituisce la cartella dei risultati. Gli account
-amministratori sono conservati dalla pulizia. Su un’installazione vuota il primo
-account creato dal browser diventa amministratore: per le prove locali registra
-prima l’account reale dell’operatore, oppure usa uno stack di test isolato. La CI
-usa uno stack temporaneo e i test accettano entrambi i ruoli del primo account.
+amministratori sono conservati dalla pulizia. Il setup browser, su un’installazione vuota e isolata, crea un amministratore
+presente nei risultati di test, ne verifica l’email leggendo Mailpit e usa quel
+profilo per approvare i candidati temporanei. Su un’installazione già inizializzata
+servono `E2E_ADMIN_EMAIL` e `E2E_ADMIN_PASSWORD` di un amministratore già verificato
+e approvato. Non usare credenziali di produzione. La CI usa uno stack temporaneo.
+
+Per usare porte separate imposta `WEB_TEST_URL` e `MAILPIT_TEST_URL`; la casella
+Mailpit deve essere locale. Usa `--output=/tmp/percorso-univoco` per conservare
+separatamente i risultati di più esecuzioni. La suite verifica anche email
+obbligatoria, popup amministratore persistente, approvazione con permessi limitati
+e rifiuto con motivazione. I test backend coprono scadenza e invalidazione dei
+codici, concorrenza, autorizzazioni e ritentativi SMTP.
 
 `gradle.properties` mantiene installati gli APK dopo i test con
 `android.injected.androidTest.leaveApksInstalledAfterRun=true`: non rimuovere

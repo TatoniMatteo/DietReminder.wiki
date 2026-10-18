@@ -27,12 +27,15 @@ Il primo avvio scarica le immagini e le dipendenze Gradle. I servizi sono:
 | Mailpit, casella email di sviluppo | http://localhost:8025                           |
 
 Mailpit parte con il profilo `dev` già impostato in `.env.example`: raccoglie le
-email di recupero password e permette di leggerne il codice senza inviarle a
+email di verifica, stato della registrazione e recupero password, senza inviarle a
 indirizzi reali. Non serve un account email per lo sviluppo locale.
 
 Apri il progetto in Android Studio, seleziona il modulo `android`, avvia il Pixel
 7a da Device Manager ed esegui l'app. Registra un account nella schermata di login. Su un database vuoto il primo
-account diventa amministratore; quelli successivi sono utenti normali.
+account diventa amministratore: leggi il codice su Mailpit e conferma l’email
+prima di accedere. Apparirà il popup con poteri e responsabilità. Gli account
+successivi verificano l’email e attendono poi l’approvazione nel pannello web
+**Amministrazione → Utenti**.
 L'endpoint debug predefinito è `http://10.0.2.2:8080/`: per l'emulatore Android
 `10.0.2.2` indica il PC host. Non usare `localhost` nell'emulatore per il backend.
 Lo stile compatto si sceglie nelle impostazioni dell'app.

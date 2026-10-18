@@ -51,6 +51,11 @@ Se esiste già un account con la stessa email, accedi prima con la password e us
 **Collega Google** nelle impostazioni: non vengono collegati account per sola
 coincidenza di email.
 
+Per ogni **nuova** registrazione Google serve anche il codice di verifica inviato
+da Diet Reminder, seguito dall’approvazione dell’amministratore. L’email verificata
+nel token Google non sostituisce questo percorso. Il primo amministratore deve
+confermare il codice ma viene poi attivato automaticamente.
+
 Il consenso per Drive è separato dall'accesso. Dalle impostazioni puoi collegarlo,
 creare una copia, ripristinarla, eliminarla o scollegare l'account. L'autorizzazione
 usa state monouso e PKCE; i refresh token sono cifrati con AES-GCM e vincolati

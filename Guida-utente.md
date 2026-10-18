@@ -30,6 +30,34 @@ scegliere la copia server o mantenere quella locale dalla gestione del conflitto
 sul web ricarica i dati prima di riprovare. La scelta può sostituire una delle copie:
 controlla le modifiche prima di confermare.
 
+## Attiva un nuovo account
+
+La modalità locale Android resta utilizzabile senza registrazione. Per un nuovo
+account cloud, con email/password **o Google**, il percorso è:
+
+| Stato | Cosa fare |
+| --- | --- |
+| Verifica email | Leggi il messaggio e inserisci nell’app il codice ricevuto |
+| In attesa di approvazione | Attendi la valutazione dell’amministratore |
+| Approvato | Accedi alle funzioni consentite dai permessi assegnati |
+| Rifiutato | Leggi la motivazione e contatta il gestore per chiarimenti |
+
+Il codice vale 24 ore. **Invia un nuovo codice** invalida quello precedente;
+attendi almeno un minuto tra due invii. Il codice è associato al tuo account:
+accedi allo stesso account per inserirlo. Non è un codice per cambiare password.
+
+Prima dell’approvazione, web e Android mostrano lo stato della richiesta e la
+cronologia, senza consentire l’accesso ai dati cloud. **Controlla stato** aggiorna
+la schermata; vengono eseguiti anche controlli periodici. Le transizioni dopo la
+verifica e la decisione amministrativa sono notificate via email.
+
+Il primo account di una nuova installazione è amministratore: deve verificare
+l’email e poi viene attivato automaticamente. Al primo ingresso un popup ne spiega
+poteri e responsabilità. Vedi [Amministrazione e aggiornamenti](https://github.com/TatoniMatteo/DietReminder/wiki/Amministrazione-e-aggiornamenti).
+
+Se una sezione è in sola lettura o un’operazione è indisponibile, chiedi al gestore
+se i permessi assegnati la consentono.
+
 ## Organizza la spesa
 
 Crea una lista e importa gli ingredienti dal piano, oppure aggiungili manualmente.
