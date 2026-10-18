@@ -13,3 +13,7 @@
 - [Amministrazione e aggiornamenti](https://github.com/TatoniMatteo/DietReminder/wiki/Amministrazione-e-aggiornamenti)
 - [Test e CI](https://github.com/TatoniMatteo/DietReminder/wiki/Test-e-CI)
 - [Identità visiva](https://github.com/TatoniMatteo/DietReminder/wiki/Identita-visiva)
+
+**Sviluppo**
+
+- [Revisione prima della PR](https://github.com/TatoniMatteo/DietReminder/wiki/Revisione-pre-PR)

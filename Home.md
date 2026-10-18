@@ -38,4 +38,13 @@ un’interfaccia web collegata allo stesso account.
 La sincronizzazione condivide i dati dell’account; il backup ne conserva una copia
 ripristinabile. Preferenze grafiche e registri delle notifiche rimangono locali.
 
+## Stato dello sviluppo
+
+Il [rapporto di revisione prima della PR](https://github.com/TatoniMatteo/DietReminder/wiki/Revisione-pre-PR)
+raccoglie le issue di tracciamento, le proposte di miglioramento e le verifiche
+eseguite sul branch in preparazione.
+
+La documentazione si mantiene direttamente in questa wiki, con storico nel suo
+[repository Git](https://github.com/TatoniMatteo/DietReminder.wiki.git).
+
 [Repository](https://github.com/TatoniMatteo/DietReminder) · [Release Android](https://github.com/TatoniMatteo/DietReminder/releases) · [Segnalazioni](https://github.com/TatoniMatteo/DietReminder/issues)
