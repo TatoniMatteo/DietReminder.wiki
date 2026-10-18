@@ -8,7 +8,7 @@ idempotenti. I dati Compose risiedono nel volume `dietreminder_postgres_data`.
 
 Flyway applica all'avvio gli script in
 `backend/src/main/resources/db/migration/`; Hibernate verifica lo schema senza
-modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V4__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
+modificarlo. Aggiungi le evoluzioni con il prossimo numero libero (attualmente `V5__descrizione.sql`): non modificare una migrazione già applicata. Verifica le modifiche con
 `:backend:integrationTest` prima di distribuirle.
 
 Gli eventuali vecchi file H2 in `backend/data/` sono conservati e ignorati da Git

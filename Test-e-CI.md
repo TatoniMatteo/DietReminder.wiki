@@ -43,7 +43,11 @@ Il recupero password browser verifica anche la consegna su Mailpit locale, l’u
 singolo del codice e l’accesso con la nuova password. Gli account temporanei sono
 registrati in `web/test-results/`; `scripts/cleanup-test-accounts.py` elimina solo
 le coppie ID/email di test esatte, sul Compose locale. Eseguilo prima di una nuova
-suite manuale Playwright, che sostituisce la cartella dei risultati.
+suite manuale Playwright, che sostituisce la cartella dei risultati. Gli account
+amministratori sono conservati dalla pulizia. Su un’installazione vuota il primo
+account creato dal browser diventa amministratore: per le prove locali registra
+prima l’account reale dell’operatore, oppure usa uno stack di test isolato. La CI
+usa uno stack temporaneo e i test accettano entrambi i ruoli del primo account.
 
 `gradle.properties` mantiene installati gli APK dopo i test con
 `android.injected.androidTest.leaveApksInstalledAfterRun=true`: non rimuovere

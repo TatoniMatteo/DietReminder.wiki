@@ -2,25 +2,54 @@
 
 Gestione utenti, privilegi e pubblicazione della policy di compatibilità.
 
-L'area amministratore compare sul web solo agli account con ruolo `ADMIN`.
-Il backend verifica il ruolo a ogni richiesta: nascondere il menu non costituisce
-il controllo di sicurezza. Tutti i nuovi account, anche Google, hanno ruolo `USER`.
+## Primo amministratore
 
-Il primo amministratore deve essere assegnato esplicitamente a un account già
-creato e verificato dall'operatore. Nessuna email inserita nel modulo di
-registrazione conferisce automaticamente privilegi. Dopo aver scelto e verificato
-l'account, un operatore con accesso PostgreSQL può eseguire:
+Su una nuova installazione, **il primo account creato diventa automaticamente
+amministratore**, sia registrandosi con email/password sia accedendo con Google.
+Il ruolo `ADMIN` è già presente nella prima sessione: sul web compare subito
+**Amministrazione**. Gli account successivi nascono con ruolo `USER`.
+
+La decisione è serializzata da PostgreSQL: se arrivano più registrazioni insieme,
+una sola riceve il ruolo iniziale. Una registrazione annullata non consuma questa
+assegnazione; il primo account effettivamente salvato diventa amministratore.
+
+## Almeno un amministratore attivo
+
+Dopo la prima registrazione deve rimanere **almeno un account `ADMIN` abilitato**.
+Il database rifiuta eliminazione, sospensione o retrocessione dell’ultimo
+amministratore attivo, anche se due operazioni avvengono contemporaneamente.
+Protegge anche dallo svuotamento della tabella account tramite `TRUNCATE`.
+Prima di togliere il ruolo a un amministratore occorre averne un altro attivo.
+
+L’interfaccia attuale continua a impedire la sospensione di sé stessi e degli altri
+amministratori; non offre ancora la gestione dei ruoli. Se servono ulteriori
+amministratori, un operatore PostgreSQL può promuovere un account già identificato:
 
 ```sql
 UPDATE accounts SET role = 'ADMIN' WHERE id = 'ID-DELL-ACCOUNT-VERIFICATO';
 ```
 
-Nessun amministratore è preconfigurato nello stack locale. Dopo l'assegnazione,
-ricarica la pagina e apri **Amministrazione**. La prima versione
-comprende panoramica, ricerca utenti con paginazione, sospensione/riattivazione,
-revoca delle sessioni, registro delle azioni e pubblicazione delle informazioni
-sugli aggiornamenti Android. I dati personali dei workspace non sono esposti alla
-dashboard. Gli amministratori non possono sospendere sé stessi o altri admin.
+## Aggiornamento di installazioni esistenti
+
+La migrazione `V4__bootstrap_and_preserve_administrator.sql` conserva gli
+amministratori attivi già presenti. Se non ce ne sono e sono già stati creati
+account, assegna il ruolo al più vecchio per `created_at` (a parità di data usa
+l’ID) e lo abilita. Un database vuoto attende invece la prima registrazione.
+Non vengono creati account o password predefiniti.
+
+La regola è gestita dai trigger della tabella `accounts` e dalla riga interna di
+`account_administration_guard`. Quest’ultima conserva lo stato di inizializzazione
+e il conteggio degli amministratori attivi; non va modificata per aggirare il
+vincolo. La migrazione viene applicata all’avvio del nuovo backend.
+
+## Area amministrativa
+
+L’area amministratore compare sul web solo agli account con ruolo `ADMIN`.
+Il backend verifica il ruolo a ogni richiesta: il controllo non dipende dalla
+visibilità del menu. Sono disponibili panoramica, ricerca utenti con paginazione,
+sospensione/riattivazione, revoca delle sessioni, registro delle azioni e
+pubblicazione delle informazioni sugli aggiornamenti Android. I dati personali
+dei workspace non sono esposti alla dashboard.
 
 **Il server ora distribuisce la policy aggiornamenti tramite
 `GET /api/app/version-policy`, pubblico anche prima del login.** La policy è

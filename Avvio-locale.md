@@ -31,7 +31,8 @@ email di recupero password e permette di leggerne il codice senza inviarle a
 indirizzi reali. Non serve un account email per lo sviluppo locale.
 
 Apri il progetto in Android Studio, seleziona il modulo `android`, avvia il Pixel
-7a da Device Manager ed esegui l'app. Registra un account nella schermata di login.
+7a da Device Manager ed esegui l'app. Registra un account nella schermata di login. Su un database vuoto il primo
+account diventa amministratore; quelli successivi sono utenti normali.
 L'endpoint debug predefinito è `http://10.0.2.2:8080/`: per l'emulatore Android
 `10.0.2.2` indica il PC host. Non usare `localhost` nell'emulatore per il backend.
 Lo stile compatto si sceglie nelle impostazioni dell'app.
