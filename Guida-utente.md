@@ -32,6 +32,13 @@ controlla le modifiche prima di confermare.
 
 ## Attiva un nuovo account
 
+Se l’installazione non contiene account, la schermata iniziale mostra soltanto
+la creazione con **Sei il primo a registrarti!** e spiega che il primo account
+sarà amministratore. Non propone accesso o recupero password. Google resta
+utilizzabile per creare il primo account, se configurato. Dalla prima registrazione
+salvata torna la normale schermata di accesso, anche se la verifica email è ancora
+in attesa. La modalità locale Android resta disponibile.
+
 La modalità locale Android resta utilizzabile senza registrazione. Per un nuovo
 account cloud con email/password, il percorso è:
 

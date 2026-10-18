@@ -4,6 +4,11 @@ Gestione utenti, privilegi e pubblicazione della policy di compatibilità.
 
 ## Primo amministratore
 
+Quando non esistono account, web e Android propongono la creazione del primo
+profilo con il messaggio **Sei il primo a registrarti!**, senza le alternative di
+login o recupero password. La presenza di un account sospeso o in attesa di verifica
+è sufficiente per mantenere il normale accesso: non avvia una nuova configurazione.
+
 Su una nuova installazione, **il primo account creato diventa automaticamente
 amministratore**, sia registrandosi con email/password sia accedendo con Google.
 Il ruolo `ADMIN` è riservato nella prima sessione. Con email/password **anche il
