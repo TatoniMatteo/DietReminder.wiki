@@ -69,7 +69,15 @@ Nello **stesso progetto Google Cloud**, crea un client OAuth di tipo **Android**
 | SHA-1 | Impronta del certificato che firma l’APK installato |
 
 Per l’APK scaricato dalla release GitHub usa il certificato di **quell’APK**, non
-il certificato debug del tuo computer. Con Android SDK Build Tools e `apksigner`
+il certificato debug del tuo computer. Per l’[APK ufficiale 2.0.1](https://github.com/TatoniMatteo/DietReminder/releases/download/v2.0.1/DietReminder-v2.0.1.apk),
+la firma e i checksum sono stati verificati e lo **SHA-1 del certificato** è:
+
+```text
+27:81:B6:0B:DB:39:CB:EB:A8:E4:76:FD:6C:DA:72:96:16:16:C0:AB
+```
+
+Puoi copiarlo nel client OAuth Android per questa release. Per APK firmati da te
+o distribuiti con una firma diversa, estrai invece l’impronta del loro certificato. Con Android SDK Build Tools e `apksigner`
 disponibile nel PATH:
 
 ```bash
