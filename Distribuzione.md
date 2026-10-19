@@ -1,49 +1,195 @@
-# Distribuzione: web e API su un unico indirizzo
+# Distribuzione: Cloudflare HTTPS e Nginx HTTP nel Compose
 
-Dalla versione **2.0.1** lo stack di produzione usa le immagini GHCR del repository
-e pubblica una sola porta: **Nginx nel container web** serve il frontend e inoltra
-`/api/` al backend sulla rete Docker. Backend e PostgreSQL non pubblicano porte
-sull’host. Android e browser usano lo stesso URL pubblico.
+**Cloudflare gestisce HTTPS. Nginx fa parte del Compose e gestisce soltanto HTTP.**
+Lo stack contiene quattro servizi: `nginx`, `web`, `backend` e `postgres`.
+Soltanto `nginx` pubblica una porta sull’host; gli altri servizi comunicano sulla
+rete interna Docker. Android e browser usano lo stesso URL pubblico HTTPS.
 
 ```text
-https://dietreminder.matato.it.eu.org/
-  /             → Nginx → webapp
-  /api/...      → Nginx → backend:8080 → PostgreSQL
-  /healthz      → Nginx → readiness backend/database
+Browser / Android
+       │ HTTPS: https://dietreminder.matato.it.eu.org/
+       ▼
+   Cloudflare
+       │ HTTP verso l’origine
+       ▼
+ nginx:80 (servizio del Compose)
+       ├── /              → web:8080
+       ├── /api/...       → backend:8080 → postgres:5432
+       └── /healthz       → readiness backend/database
 ```
 
-## Prima installazione
+Non occorre installare Nginx sull’host. Nel container `nginx` non ci sono
+`listen 443`, certificati, chiavi TLS o redirect verso HTTPS.
 
-Servono Docker Engine e Docker Compose v2 su Linux amd64. Non occorrono JDK,
-Node.js, Android SDK o compilazione dei sorgenti. Le immagini pubbliche sono:
+## File da preparare sul server
 
-| Componente | Immagine |
-| --- | --- |
-| Backend | `ghcr.io/tatonimatteo/dietreminder-backend:2.0.1` |
-| Web/Nginx | `ghcr.io/tatonimatteo/dietreminder-web:2.0.1` |
+Servono Docker Engine e Docker Compose v2 su Linux amd64. Crea una directory con:
 
-In una nuova directory scarica i file allegati alla release:
-
-```bash
-curl --fail --location --output compose.yaml https://github.com/TatoniMatteo/DietReminder/releases/download/v2.0.1/compose.yaml
-curl --fail --location --output production.env.example https://github.com/TatoniMatteo/DietReminder/releases/download/v2.0.1/production.env.example
-cp production.env.example .env
-chmod 600 .env
+```text
+compose.yaml
+.env
+nginx/
+  default.conf
 ```
 
-Il file corrisponde a [`compose.production.yaml`](https://github.com/TatoniMatteo/DietReminder/blob/master/compose.production.yaml)
-nel repository. L’esempio ambiente è [`.env.production.example`](https://github.com/TatoniMatteo/DietReminder/blob/master/.env.production.example).
-`compose.yaml` nel repository principale serve invece allo sviluppo dai sorgenti.
+Le immagini applicative vengono scaricate da GHCR, senza compilazioni sul server.
+La release 2.0.1 contiene anche un Compose con tre servizi e ingresso dal container
+web; **per avere il servizio `nginx` esplicito usa il Compose completo riportato
+qui sotto al posto di quell’allegato**. Le immagini applicative restano le stesse;
+non occorre una nuova versione dell’APK.
 
-Modifica `.env` prima dell’avvio:
+### compose.yaml
+
+```yaml
+name: dietreminder
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${DB_NAME:-dietreminder}
+      POSTGRES_USER: ${DB_USERNAME:-dietreminder}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/tatonimatteo/dietreminder-backend:${RELEASE_TAG:-2.0.1}
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-dietreminder}
+      DB_USERNAME: ${DB_USERNAME:-dietreminder}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_DRIVE_REDIRECT_URI: ${GOOGLE_DRIVE_REDIRECT_URI:-http://localhost:8088/api/google/drive/callback}
+      GOOGLE_TOKEN_ENCRYPTION_KEY: ${GOOGLE_TOKEN_ENCRYPTION_KEY:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      WEB_SECURE_COOKIES: ${WEB_SECURE_COOKIES:-true}
+      AUTH_SESSION_HOURS: ${AUTH_SESSION_HOURS:-720}
+      AUTH_ATTEMPT_LIMIT: ${AUTH_ATTEMPT_LIMIT:-30}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@dietreminder.local}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/actuator/health/readiness | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/tatonimatteo/dietreminder-web:${RELEASE_TAG:-2.0.1}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "${HTTP_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+```
+
+Il container `web` include il server statico dell’immagine GHCR, ma resta interno.
+Il servizio `nginx` è l’unico ingresso dello stack e inoltra direttamente le API
+al backend. I nomi degli upstream vengono risolti nuovamente tramite DNS Docker
+anche dopo la ricreazione dei container.
+
+### nginx/default.conf
+
+Crea la directory con `mkdir -p nginx` e salva il seguente file:
+
+```nginx
+map $http_x_forwarded_proto $public_scheme {
+    default $scheme;
+    http http;
+    https https;
+}
+
+server {
+    listen 80;
+    server_name _;
+    client_max_body_size 10m;
+
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $web_upstream web:8080;
+    set $backend_upstream backend:8080;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Port "";
+    proxy_set_header X-Forwarded-Proto $public_scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Prefix "";
+    proxy_read_timeout 60s;
+
+    location /api/ {
+        proxy_pass http://$backend_upstream;
+    }
+    location = /healthz {
+        proxy_pass http://$backend_upstream/actuator/health/readiness;
+    }
+    location / {
+        proxy_pass http://$web_upstream;
+    }
+}
+```
+
+`X-Forwarded-Proto` conserva il protocollo pubblico comunicato da Cloudflare,
+anche se la connessione verso Nginx è HTTP. Nginx passa al backend gli header di
+host e protocollo e sostituisce quelli di inoltro del client. [Header Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/).
+
+### .env
+
+Per una nuova installazione prepara:
 
 ```dotenv
 RELEASE_TAG=2.0.1
 DB_NAME=dietreminder
 DB_USERNAME=dietreminder
 DB_PASSWORD=SOSTITUISCI_CON_PASSWORD_CASUALE
-WEB_BIND_ADDRESS=127.0.0.1
-WEB_PORT=8088
+HTTP_BIND_ADDRESS=0.0.0.0
+HTTP_PORT=80
 WEB_SECURE_COOKIES=true
 AUTH_MAIL_FROM=Memo Pasti <no-reply@dietreminder.it>
 SPRING_MAIL_HOST=INSERISCI_IL_SERVER_SMTP_REALE
@@ -55,113 +201,118 @@ SMTP_STARTTLS=true
 GOOGLE_DRIVE_REDIRECT_URI=https://dietreminder.matato.it.eu.org/api/google/drive/callback
 ```
 
-Per accesso Google e backup aggiungi i valori descritti in [Google e backup](Google-e-backup).
-SMTP serve per registrazione email/password, verifica, approvazione e recupero:
-`smtp.example.com` è un segnaposto, non un servizio funzionante.
+Proteggi il file con `chmod 600 .env`. In un’installazione esistente conserva le
+credenziali PostgreSQL effettive e la chiave `GOOGLE_TOKEN_ENCRYPTION_KEY`.
+Per Google aggiungi i valori della guida [Google e backup](Google-e-backup).
+SMTP deve essere reale: `smtp.example.com` è un segnaposto.
 
-## HTTPS e unica porta pubblica
+**`WEB_SECURE_COOKIES=true` resta corretto:** il browser usa HTTPS su Cloudflare,
+anche se Nginx riceve HTTP. Android e Google OAuth devono usare il dominio pubblico
+HTTPS, senza porte interne Docker o percorsi `/api/` nell’indirizzo del server.
 
-Configura il tuo reverse proxy HTTPS verso **`http://127.0.0.1:8088` per tutto il sito**,
-compresi `/api/` e `/healthz`. Non creare un inoltro separato alla porta del backend.
-Il proxy deve preservare `Host` e impostare `X-Forwarded-Proto` sul protocollo pubblico.
-Con Nginx già installato sull’host, il blocco HTTPS del dominio può includere:
+## Collegamento Cloudflare → Nginx
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8088;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    client_max_body_size 10m;
-}
-```
+La configurazione dipende dal collegamento già usato con Cloudflare:
 
-Certificato e blocco `listen 443 ssl` restano quelli del tuo gestore HTTPS.
-Se il reverse proxy gira in un altro container o su un’altra macchina, configura
-l’interfaccia/rete raggiungibile da quel proxy; `127.0.0.1` è riferito all’host Docker.
+- **Cloudflare Tunnel:** imposta come servizio di origine `http://nginx:80` se
+  `cloudflared` condivide la rete Docker di questo stack. Se il connettore gira
+  sull’host, puoi usare `http://127.0.0.1:8088` con `HTTP_BIND_ADDRESS=127.0.0.1`
+  e `HTTP_PORT=8088`. Il tunnel termina davanti a Nginx, che rimane HTTP.
+  [Servizi HTTP con Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/protocols/).
+- **DNS con proxy Cloudflare verso un’origine HTTP:** il record deve essere
+  proxied e puntare al server; la modalità SSL/TLS **Flexible** collega Cloudflare
+  all’origine tramite HTTP. Il Compose espone di default la porta 80. Questo
+  collegamento Cloudflare-origine è HTTP non cifrato; il browser rimane in HTTPS.
+  [Modalità Flexible](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/flexible/).
 
-Nginx risolve nuovamente il nome `backend` tramite DNS Docker, quindi continua a
-inoltrare le API dopo la ricreazione del container backend. Il backend di produzione
-interpreta gli header inoltrati soltanto nella configurazione con API interne.
-Nginx sostituisce gli header di identità del client ricevuti da Internet; dietro
-un ulteriore proxy HTTPS il rate limiter vede l’indirizzo di quel proxy. Per quote
-per singolo utente/IP dietro ulteriori proxy, configura una catena fidata con i
-soli indirizzi dei tuoi proxy, prima di abilitare l’interpretazione di IP esterni.
+Se vuoi reindirizzare gli accessi pubblici da HTTP a HTTPS, abilita **Always Use
+HTTPS in Cloudflare**. Nginx rimane configurato per HTTP e non esegue redirect TLS.
+[Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/).
+
+Non impostare Full/Full (strict) su una connessione diretta a questo Nginx HTTP:
+quelle modalità richiedono HTTPS all’origine. [Modalità Full](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full/). Se usi già un Tunnel, mantieni la
+configurazione del tunnel e punta il servizio di origine a Nginx in HTTP.
 
 ## Avvio e verifica
 
+Dalla directory con `compose.yaml`, `.env` e `nginx/default.conf`:
+
 ```bash
 docker compose config --quiet &&
-docker compose pull postgres backend web &&
-docker compose up -d --no-build --wait postgres backend web &&
-docker compose ps &&
-curl --fail http://127.0.0.1:8088/healthz &&
-curl --fail http://127.0.0.1:8088/api/auth/providers &&
-curl --fail --output /dev/null http://127.0.0.1:8088/
+docker compose pull postgres backend web nginx &&
+docker compose up -d --no-build --wait postgres backend web nginx &&
+docker compose ps
 ```
 
-La readiness restituisce `{"status":"UP"}`. Dall’esterno verifica anche
-`https://dietreminder.matato.it.eu.org/healthz`. Per i log:
+Con `HTTP_PORT=80`, verifica prima lo stack dall’host:
 
 ```bash
-docker compose logs --tail=100 backend web postgres
+curl --fail http://127.0.0.1/healthz &&
+curl --fail http://127.0.0.1/api/auth/providers &&
+curl --fail --output /dev/null http://127.0.0.1/
 ```
 
-In Android 2.0.1 la **prima schermata è Configura il server**. Inserisci
-`https://dietreminder.matato.it.eu.org/`, salva e accedi. L’indirizzo non deve
-contenere `/api/`, porte interne Docker o `localhost`. È salvato sul dispositivo;
-lo puoi cambiare dalle impostazioni account. Il cambio server richiede un nuovo
-accesso e conserva cache separate per server/account. È disponibile anche la
-modalità locale senza server. Non occorre ricompilare l’APK per cambiare dominio.
+Con `HTTP_PORT=8088`, usa `http://127.0.0.1:8088` negli stessi comandi.
+Poi verifica il percorso pubblico attraverso Cloudflare:
 
-## Aggiornare un’installazione esistente
+```bash
+curl --fail https://dietreminder.matato.it.eu.org/healthz &&
+curl --fail https://dietreminder.matato.it.eu.org/api/auth/providers
+```
 
-1. Esegui il backup **con il Compose precedente ancora in uso**:
+La readiness deve restituire `{"status":"UP"}`. Per controllare la configurazione
+e i log del servizio Nginx:
 
-   ```bash
-   docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl' > backup-prima-aggiornamento.sql
-   ```
+```bash
+docker compose exec nginx nginx -t
+docker compose logs --tail=100 nginx backend web postgres
+```
 
-2. Conserva `.env`, dump e `GOOGLE_TOKEN_ENCRYPTION_KEY`. Non copiare l’esempio sopra
-   un `.env` già configurato: mantieni la password PostgreSQL effettiva.
-3. Sostituisci il Compose con quello di produzione della release e imposta
-   `RELEASE_TAG=2.0.1` nel tuo `.env`. Aggiorna il reverse proxy affinché tutto passi
-   dalla porta web. `BACKEND_PORT` e `BACKEND_BIND_ADDRESS` non vengono più usati.
-4. Esegui i comandi di avvio sopra. Flyway applica le migrazioni all’avvio.
+Nell’app Android la prima schermata è **Configura il server**: inserisci
+`https://dietreminder.matato.it.eu.org/`. Il telefono raggiunge Cloudflare, non
+l’indirizzo HTTP interno di Nginx. Il cambio server richiede un nuovo accesso e
+mantiene separate le cache per server/account.
 
-Il progetto continua a chiamarsi `dietreminder` e il volume PostgreSQL resta
-`dietreminder_postgres_data`, montato in `/var/lib/postgresql/data`. Verifica la
-provenienza dei dati prima di passare da un Compose senza volume persistente:
-montare un volume nuovo non trasferisce i dati precedenti. `down` conserva il
-volume; **`down --volumes` lo elimina**. Cambiare `DB_PASSWORD` in `.env` non cambia
-la password di un ruolo già inizializzato.
+## Aggiornare l’installazione esistente
 
-Per gli aggiornamenti successivi seleziona lo stesso tag di versione per entrambi
-i componenti con `RELEASE_TAG`, poi esegui `pull` e `up --no-build --wait`.
-`latest` segue la release stabile più recente; un tag esplicito consente di scegliere
-quando aggiornare. Sono pubblicati anche `vX.Y.Z` e `sha-<commit completo>`.
-Attendi entrambi i job GHCR del workflow `Release` prima di aggiornare.
+Prima di sostituire il Compose, esegui il backup con lo stack attuale:
 
-Per tornare a una versione precedente verifica prima la compatibilità dello
-schema: le migrazioni non si annullano cambiando immagine. Se necessario ripristina
-il dump in un database vuoto: [Database e migrazioni](Database-e-migrazioni).
-Per una nuova major PostgreSQL serve una migrazione o backup/ripristino.
+```bash
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl' > backup-prima-aggiornamento.sql
+```
+
+Conserva `.env`, dump e chiave Google. Sostituisci il Compose con quello di questa
+pagina, aggiungi `nginx/default.conf` e imposta `HTTP_PORT` sulla porta raggiunta
+da Cloudflare. Se quella porta è occupata, identifica il servizio che la usa
+prima di avviare Nginx; non avviare anche un secondo Nginx sull’host sulla stessa porta.
+
+`BACKEND_PORT`, `BACKEND_BIND_ADDRESS`, `WEB_PORT` e `WEB_BIND_ADDRESS` non vengono
+più usati da questo Compose. Dopo l’avvio, `docker compose ps` deve mostrare una
+sola porta pubblicata, appartenente al servizio `nginx`.
+
+Il progetto resta `dietreminder` e il volume resta `dietreminder_postgres_data`,
+montato in `/var/lib/postgresql/data`. Verifica dove si trovano i dati se lo stack
+precedente non usava quel volume: montarne uno nuovo non trasferisce i dati.
+`down` conserva il volume; **`down --volumes` lo elimina**. Cambiare la password
+nel `.env` non cambia automaticamente quella del ruolo PostgreSQL già inizializzato.
+
+Per aggiornamenti successivi modifica `RELEASE_TAG` per entrambi i componenti e
+ripeti `pull` e `up --no-build --wait`. Puoi usare `latest`, ma un tag esplicito
+consente di scegliere quando aggiornare. Attendi entrambi i job GHCR della release.
+Le migrazioni Flyway vengono applicate all’avvio e non vengono annullate cambiando
+immagine: per tornare indietro verifica lo schema e, se necessario, ripristina il
+backup in un database vuoto. Vedi [Database e migrazioni](Database-e-migrazioni).
 
 ## Parametri principali
 
 | Variabile | Uso |
 | --- | --- |
-| `RELEASE_TAG` | Stesso tag GHCR per backend e web |
-| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Database persistente; `DB_URL` è composto internamente |
-| `WEB_BIND_ADDRESS`, `WEB_PORT` | Unica porta pubblicata da Docker |
-| `WEB_SECURE_COOKIES` | `true` per il sito HTTPS |
+| `RELEASE_TAG` | Tag GHCR comune a backend e web |
+| `HTTP_BIND_ADDRESS`, `HTTP_PORT` | Unica porta HTTP pubblicata dal servizio `nginx` |
+| `WEB_SECURE_COOKIES` | `true` con URL pubblico HTTPS Cloudflare |
+| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL interno e persistente |
 | `SPRING_MAIL_*`, `SMTP_AUTH`, `SMTP_STARTTLS`, `AUTH_MAIL_FROM` | SMTP reale |
-| `GOOGLE_*` | Accesso e backup, configurati solo sul backend |
-| `AUTH_SESSION_HOURS`, `AUTH_ATTEMPT_LIMIT` | Durata sessioni e quota autenticazione |
-
-Il Compose di produzione non usa `BACKEND_IMAGE`, `WEB_IMAGE` o il profilo Mailpit.
-Per sviluppare usa [Avvio locale](Avvio-locale); HTTP locale è ammesso soltanto
-nell’APK debug per `localhost`, `127.0.0.1` e l’host emulatore `10.0.2.2`.
+| `GOOGLE_*` | Credenziali server e callback pubblico HTTPS |
 
 ## Aspetto delle notifiche email
 

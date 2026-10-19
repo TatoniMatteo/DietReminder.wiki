@@ -13,8 +13,10 @@ Origine JavaScript:      https://dietreminder.matato.it.eu.org
 Callback Drive:          https://dietreminder.matato.it.eu.org/api/google/drive/callback
 ```
 
-Web e API passano da Nginx sulla stessa porta pubblica. Non registrare su Google
-le porte interne Docker o `http://backend:8080`.
+Cloudflare gestisce HTTPS pubblico; il servizio `nginx` nel Compose riceve HTTP
+e inoltra web e API sulla rete Docker. Le origini e i callback Google restano
+**HTTPS sul dominio Cloudflare**. Non registrare su Google l’indirizzo HTTP di
+Nginx, le porte interne Docker o `http://backend:8080`. Vedi [Distribuzione](Distribuzione).
 
 ## 1. Progetto e consenso Google
 
