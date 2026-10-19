@@ -4,7 +4,7 @@ Diet Reminder (**Memo Pasti** nell’interfaccia italiana Android) permette di o
 piani alimentari settimanali, pasti e spesa, con promemoria e widget Android e
 un’interfaccia web collegata allo stesso account.
 
-> La versione del catalogo Gradle è `2.0.0`, disponibile anche come release GitHub.
+> La versione del catalogo Gradle è `2.0.1`, disponibile anche come release GitHub.
 > Per installare il servizio usa le immagini GHCR del repository seguendo
 > [Distribuzione](Distribuzione). Le versioni successive possono differire dalle
 > istruzioni di queste pagine: scegli sempre un tag esplicito per il server.
@@ -42,8 +42,9 @@ ripristinabile. Preferenze grafiche e registri delle notifiche rimangono locali.
 ## Stato dello sviluppo
 
 Il [rapporto di revisione prima della PR](https://github.com/TatoniMatteo/DietReminder/wiki/Revisione-pre-PR)
-raccoglie le issue di tracciamento, le proposte di miglioramento e le verifiche
-eseguite sul branch in preparazione.
+conserva le issue e le verifiche della preparazione della versione 2.0.0, come
+rapporto storico. Per il comportamento attuale e la release 2.0.1 consulta
+[Distribuzione](Distribuzione) e [Google e backup](Google-e-backup).
 
 La documentazione si mantiene direttamente in questa wiki, con storico nel suo
 [repository Git](https://github.com/TatoniMatteo/DietReminder.wiki.git).

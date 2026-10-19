@@ -16,7 +16,11 @@ rifiuta il salvataggio obsoleto e chiede di ricaricare.
 
 Le sessioni web sono cookie HttpOnly con protezione CSRF; i token non vengono
 salvati in localStorage. Le sole preferenze grafiche restano nel browser.
-Nginx inoltra `/api/` al backend, quindi non serve abilitare CORS.
+Nginx inoltra `/api/` al backend, quindi non serve abilitare CORS. In produzione
+è l’unico ingresso pubblicato: web, API e `/healthz` usano la stessa porta e lo
+stesso dominio. Il backend e PostgreSQL restano sulla rete Docker interna.
+Vedi [Distribuzione](Distribuzione) per immagini GHCR, HTTPS e aggiornamenti, e
+[Google e backup](Google-e-backup) per OAuth web e Android.
 
 Per sviluppare con aggiornamento immediato, avvia il backend Docker e poi:
 

@@ -150,13 +150,19 @@ corrispondenza con `versionName` nel catalogo Gradle e richiede questi GitHub Se
 | `KEY_ALIAS`       | Alias del certificato                  |
 | `KEY_PASSWORD`    | Password della chiave                  |
 
-Produce APK, AAB e `SHA256SUMS.txt` nella GitHub Release. Il catalogo del branch
-contiene ancora `1.3.0-SNAPSHOT`: prima del tag scegliere la versione definitiva e
-incrementare `versionCode` rispetto agli APK già distribuiti. La versione 2.0.0
-indicata nella issue #15 va riconciliata con questa scelta.
+Produce APK, AAB, Compose di produzione, esempio ambiente e `SHA256SUMS.txt`
+nella GitHub Release, quindi pubblica le immagini backend/web su GHCR. La release
+2.0.1 ha `versionCode=6`; per i rilasci successivi incrementa il codice e mantieni
+allineati catalogo Gradle, versione web e policy condivisa. Prima di pubblicare
+vengono verificati anche il web e lo stack di produzione con Nginx.
 
-Sequenza operativa: verifiche della PR → URL HTTPS e firma → versione/tag → APK
-raggiungibile → policy server → eventuale ponte per gli APK precedenti.
+Android non incorpora più l’URL del server: dalla versione 2.0.1 l’utente lo
+configura nella prima schermata. Non passare `-PbackendBaseUrl` alla compilazione.
+La configurazione OAuth resta sul server, con client Android registrati per le
+firme abilitate: [Google e backup](Google-e-backup).
+
+Sequenza operativa: verifiche → versione e policy condivisa → tag → APK firmato e
+immagini GHCR disponibili → aggiornamento del server con Compose di produzione.
 
 ---
 

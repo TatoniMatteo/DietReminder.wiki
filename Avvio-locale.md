@@ -32,14 +32,18 @@ Mailpit parte con il profilo `dev` già impostato in `.env.example`: raccoglie l
 email di verifica, stato della registrazione e recupero password, senza inviarle a
 indirizzi reali. Non serve un account email per lo sviluppo locale.
 
+Al primo avvio Android apri **Configura il server** e, con APK debug ed emulatore,
+inserisci `http://10.0.2.2:8088/`: web e API passano da Nginx sulla stessa porta.
+Puoi anche scegliere la modalità locale senza configurare un server.
+
 Apri il progetto in Android Studio, seleziona il modulo `android`, avvia il Pixel
 7a da Device Manager ed esegui l'app. Registra un account nella schermata di login. Su un database vuoto il primo
 account diventa amministratore: leggi il codice su Mailpit e conferma l’email
 prima di accedere. Apparirà il popup con poteri e responsabilità. Gli account
 successivi verificano l’email e attendono poi l’approvazione nel pannello web
 **Amministrazione → Utenti**.
-L'endpoint debug predefinito è `http://10.0.2.2:8080/`: per l'emulatore Android
-`10.0.2.2` indica il PC host. Non usare `localhost` nell'emulatore per il backend.
+Per l’emulatore Android `10.0.2.2` indica il PC host. L’APK non incorpora un URL
+predefinito: l’indirizzo è scelto dall’utente e salvato sul dispositivo.
 Lo stile compatto si sceglie nelle impostazioni dell'app.
 
 In alternativa, con emulatore già avviato e SDK configurato:
@@ -52,8 +56,9 @@ adb shell am start -n it.matato.dietreminder/.MainActivity
 Per un dispositivo fisico collegato via USB:
 
 ```bash
-adb reverse tcp:8080 tcp:8080
-./gradlew :android:installDebug -PbackendBaseUrl=http://127.0.0.1:8080/
+adb reverse tcp:8088 tcp:8088
+./gradlew :android:installDebug
+# In Configura il server inserisci http://127.0.0.1:8088/
 ```
 
 Per log, arresto e successivi avvii:

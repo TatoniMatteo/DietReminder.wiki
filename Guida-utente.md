@@ -2,6 +2,19 @@
 
 Dal piano settimanale alla spesa, su Android e sul web.
 
+## Primo avvio Android: scegli il server
+
+La prima schermata è **Configura il server**. Inserisci l’indirizzo HTTPS fornito
+dal gestore, per esempio `https://dietreminder.matato.it.eu.org/`, senza `/api/`,
+e premi **Salva e continua**. Dopo scegli accesso o registrazione. Puoi anche
+scegliere **Continua in locale** senza server e senza account.
+
+L’indirizzo rimane salvato sul dispositivo. Per cambiarlo apri **Impostazioni →
+Account → Configura il server**; serve un nuovo accesso quando cambi server.
+Le cache dei diversi server/account restano separate. Sincronizza eventuali
+modifiche in sospeso prima del cambio. Nel browser basta aprire il sito: web e
+API usano automaticamente lo stesso indirizzo.
+
 ## Inizia da un piano
 
 1. Apri **I miei piani** e crea un piano con un nome riconoscibile.
@@ -32,7 +45,7 @@ controlla le modifiche prima di confermare.
 
 ## Attiva un nuovo account
 
-Se l’installazione non contiene account, la schermata iniziale mostra soltanto
+Dopo la configurazione del server, se l’installazione non contiene account, la schermata di accesso mostra soltanto
 la creazione con **Sei il primo a registrarti!** e spiega che il primo account
 sarà amministratore. Non propone accesso o recupero password. Google resta
 utilizzabile per creare il primo account, se configurato. Dalla prima registrazione

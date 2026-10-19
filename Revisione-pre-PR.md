@@ -1,5 +1,11 @@
 # Revisione prima della PR
 
+> **Rapporto storico del 18 ottobre 2026.** Alcuni punti sono stati superati dai
+> rilasci successivi. Dalla 2.0.1 il server Android si configura nella prima
+> schermata e la produzione usa Nginx come ingresso unico. Consulta
+> [Distribuzione](Distribuzione) e [Google e backup](Google-e-backup) per la
+> configurazione attuale.
+
 Data: 18 ottobre 2026. Confronto: working tree `ISSUE-15` rispetto a `master`
 (commit di partenza `a3fea2a`). La revisione considera anche i file non tracciati;
 il solo diff dei file già presenti in Git comprende 456 file. Le osservazioni

@@ -1,246 +1,167 @@
-# Distribuzione e configurazione
+# Distribuzione: web e API su un unico indirizzo
 
-La distribuzione usa le immagini già pubblicate nel **GitHub Container Registry
-(GHCR)** del repository: sul server servono Docker Engine e Docker Compose v2,
-senza JDK, Node.js, Android SDK o compilazione dei sorgenti.
+Dalla versione **2.0.1** lo stack di produzione usa le immagini GHCR del repository
+e pubblica una sola porta: **Nginx nel container web** serve il frontend e inoltra
+`/api/` al backend sulla rete Docker. Backend e PostgreSQL non pubblicano porte
+sull’host. Android e browser usano lo stesso URL pubblico.
 
-## Immagini e versioni
-
-| Servizio | Immagine |
-| --- | --- |
-| Backend | `ghcr.io/tatonimatteo/dietreminder-backend` |
-| Web | `ghcr.io/tatonimatteo/dietreminder-web` |
-
-Le immagini sono associate ai [package del repository](https://github.com/TatoniMatteo/DietReminder/packages)
-e vengono pubblicate dal workflow `Release` dopo la creazione della release
-Android, sui tag Git `v*`. Per una release stabile sono disponibili i tag
-`vX.Y.Z`, `X.Y.Z`, `latest` e `sha-<commit completo>`.
-Attendi il completamento di entrambi i job di pubblicazione prima di distribuire.
-
-I tag `2.0.0`, `v2.0.0` e `latest` di entrambi i package sono stati verificati su
-GHCR. Per una distribuzione riproducibile usa la stessa versione esplicita per
-backend e web; `latest` segue la release stabile più recente e può cambiare.
-Le immagini attuali supportano **Linux amd64**; non è pubblicata una variante ARM64.
-I package sono scaricabili pubblicamente, senza login.
-
-## Preparazione del server
-
-Crea una directory dedicata e salva il seguente file come `compose.yaml`.
-Questo Compose usa soltanto immagini pubblicate, conserva PostgreSQL in un volume
-persistente e non espone il database sull’host. Non contiene servizi di sviluppo.
-Backend e web restano accessibili sull’host tramite loopback per il reverse proxy.
-
-```yaml
-name: dietreminder
-
-services:
-  postgres:
-    image: postgres:17-bookworm
-    environment:
-      POSTGRES_DB: ${DB_NAME:-dietreminder}
-      POSTGRES_USER: ${DB_USERNAME:-dietreminder}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 5s
-      timeout: 3s
-      retries: 15
-      start_period: 10s
-    restart: unless-stopped
-
-  backend:
-    image: ghcr.io/tatonimatteo/dietreminder-backend:${RELEASE_TAG:-2.0.0}
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-dietreminder}
-      DB_USERNAME: ${DB_USERNAME:-dietreminder}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_DRIVE_REDIRECT_URI: ${GOOGLE_DRIVE_REDIRECT_URI:-http://localhost:8088/api/google/drive/callback}
-      GOOGLE_TOKEN_ENCRYPTION_KEY: ${GOOGLE_TOKEN_ENCRYPTION_KEY:-}
-      WEB_SECURE_COOKIES: ${WEB_SECURE_COOKIES:-true}
-      AUTH_SESSION_HOURS: ${AUTH_SESSION_HOURS:-720}
-      AUTH_ATTEMPT_LIMIT: ${AUTH_ATTEMPT_LIMIT:-30}
-      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@dietreminder.local}
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
-      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-true}
-    ports:
-      - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8080}:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/actuator/health/readiness | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-    stop_grace_period: 30s
-    restart: unless-stopped
-
-  web:
-    image: ghcr.io/tatonimatteo/dietreminder-web:${RELEASE_TAG:-2.0.0}
-    ports:
-      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8088}:8080"
-    depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
+```text
+https://dietreminder.matato.it.eu.org/
+  /             → Nginx → webapp
+  /api/...      → Nginx → backend:8080 → PostgreSQL
+  /healthz      → Nginx → readiness backend/database
 ```
 
-Nella stessa directory prepara un `.env` dedicato; sostituisci password, dominio e
-parametri SMTP con quelli del tuo servizio:
+## Prima installazione
+
+Servono Docker Engine e Docker Compose v2 su Linux amd64. Non occorrono JDK,
+Node.js, Android SDK o compilazione dei sorgenti. Le immagini pubbliche sono:
+
+| Componente | Immagine |
+| --- | --- |
+| Backend | `ghcr.io/tatonimatteo/dietreminder-backend:2.0.1` |
+| Web/Nginx | `ghcr.io/tatonimatteo/dietreminder-web:2.0.1` |
+
+In una nuova directory scarica i file allegati alla release:
+
+```bash
+curl --fail --location --output compose.yaml https://github.com/TatoniMatteo/DietReminder/releases/download/v2.0.1/compose.yaml
+curl --fail --location --output production.env.example https://github.com/TatoniMatteo/DietReminder/releases/download/v2.0.1/production.env.example
+cp production.env.example .env
+chmod 600 .env
+```
+
+Il file corrisponde a [`compose.production.yaml`](https://github.com/TatoniMatteo/DietReminder/blob/master/compose.production.yaml)
+nel repository. L’esempio ambiente è [`.env.production.example`](https://github.com/TatoniMatteo/DietReminder/blob/master/.env.production.example).
+`compose.yaml` nel repository principale serve invece allo sviluppo dai sorgenti.
+
+Modifica `.env` prima dell’avvio:
 
 ```dotenv
-RELEASE_TAG=2.0.0
+RELEASE_TAG=2.0.1
 DB_NAME=dietreminder
 DB_USERNAME=dietreminder
 DB_PASSWORD=SOSTITUISCI_CON_PASSWORD_CASUALE
-COMPOSE_PROFILES=
-WEB_SECURE_COOKIES=true
-BACKEND_BIND_ADDRESS=127.0.0.1
-BACKEND_PORT=8080
 WEB_BIND_ADDRESS=127.0.0.1
 WEB_PORT=8088
-AUTH_MAIL_FROM=Memo Pasti <no-reply@example.com>
-SPRING_MAIL_HOST=smtp.example.com
+WEB_SECURE_COOKIES=true
+AUTH_MAIL_FROM=Memo Pasti <no-reply@dietreminder.it>
+SPRING_MAIL_HOST=INSERISCI_IL_SERVER_SMTP_REALE
 SPRING_MAIL_PORT=587
-SPRING_MAIL_USERNAME=no-reply@example.com
-SPRING_MAIL_PASSWORD=SOSTITUISCI_CON_PASSWORD_SMTP
+SPRING_MAIL_USERNAME=INSERISCI_UTENTE_SMTP
+SPRING_MAIL_PASSWORD=INSERISCI_PASSWORD_SMTP
 SMTP_AUTH=true
 SMTP_STARTTLS=true
-GOOGLE_DRIVE_REDIRECT_URI=https://app.example.com/api/google/drive/callback
+GOOGLE_DRIVE_REDIRECT_URI=https://dietreminder.matato.it.eu.org/api/google/drive/callback
 ```
 
-Proteggi `.env` con `chmod 600 .env` e non aggiungerlo al repository. Non usare
-le credenziali di sviluppo di `.env.example`. I parametri `GOOGLE_*` sono opzionali:
-per accesso Google e backup consulta [Google e backup](Google-e-backup).
+Per accesso Google e backup aggiungi i valori descritti in [Google e backup](Google-e-backup).
+SMTP serve per registrazione email/password, verifica, approvazione e recupero:
+`smtp.example.com` è un segnaposto, non un servizio funzionante.
 
-Configura HTTPS sul reverse proxy: inoltra il traffico web alla porta locale
-8088 e, per il client Android, pubblica le API dalla porta locale 8080.
-`WEB_SECURE_COOKIES=true` richiede HTTPS nel browser.
+## HTTPS e unica porta pubblica
 
-SMTP è necessario per le nuove registrazioni, la verifica email, le notifiche
-di approvazione e il recupero password. Senza un mittente configurato le nuove
-registrazioni vengono rifiutate; se SMTP è temporaneamente irraggiungibile,
-i messaggi di registrazione restano in coda e vengono ritentati.
+Configura il tuo reverse proxy HTTPS verso **`http://127.0.0.1:8088` per tutto il sito**,
+compresi `/api/` e `/healthz`. Non creare un inoltro separato alla porta del backend.
+Il proxy deve preservare `Host` e impostare `X-Forwarded-Proto` sul protocollo pubblico.
+Con Nginx già installato sull’host, il blocco HTTPS del dominio può includere:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8088;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    client_max_body_size 10m;
+}
+```
+
+Certificato e blocco `listen 443 ssl` restano quelli del tuo gestore HTTPS.
+Se il reverse proxy gira in un altro container o su un’altra macchina, configura
+l’interfaccia/rete raggiungibile da quel proxy; `127.0.0.1` è riferito all’host Docker.
+
+Nginx risolve nuovamente il nome `backend` tramite DNS Docker, quindi continua a
+inoltrare le API dopo la ricreazione del container backend. Il backend di produzione
+interpreta gli header inoltrati soltanto nella configurazione con API interne.
+Nginx sostituisce gli header di identità del client ricevuti da Internet; dietro
+un ulteriore proxy HTTPS il rate limiter vede l’indirizzo di quel proxy. Per quote
+per singolo utente/IP dietro ulteriori proxy, configura una catena fidata con i
+soli indirizzi dei tuoi proxy, prima di abilitare l’interpretazione di IP esterni.
 
 ## Avvio e verifica
 
-Dalla directory che contiene `compose.yaml` e `.env`:
-
 ```bash
-docker compose config --quiet
-docker compose pull postgres backend web
-docker compose up -d --no-build --wait postgres backend web
-docker compose ps
-curl --fail http://127.0.0.1:8080/actuator/health/readiness
+docker compose config --quiet &&
+docker compose pull postgres backend web &&
+docker compose up -d --no-build --wait postgres backend web &&
+docker compose ps &&
+curl --fail http://127.0.0.1:8088/healthz &&
+curl --fail http://127.0.0.1:8088/api/auth/providers &&
 curl --fail --output /dev/null http://127.0.0.1:8088/
 ```
 
-Compose attende PostgreSQL prima di avviare il backend e la readiness delle API
-prima di avviare il web. Flyway applica automaticamente le migrazioni al database.
-Per diagnosticare un avvio fallito usa `docker compose logs --tail=100 backend web postgres`.
-
-## Aggiornamenti e ripristino
-
-Prima di aggiornare conserva un dump del database, la versione delle immagini e,
-se usi Drive, la chiave `GOOGLE_TOKEN_ENCRYPTION_KEY`:
+La readiness restituisce `{"status":"UP"}`. Dall’esterno verifica anche
+`https://dietreminder.matato.it.eu.org/healthz`. Per i log:
 
 ```bash
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl' > backup-prima-aggiornamento.sql
+docker compose logs --tail=100 backend web postgres
 ```
 
-Imposta `RELEASE_TAG` in `.env` sulla nuova versione pubblicata per entrambi i
-componenti, poi esegui nuovamente:
+In Android 2.0.1 la **prima schermata è Configura il server**. Inserisci
+`https://dietreminder.matato.it.eu.org/`, salva e accedi. L’indirizzo non deve
+contenere `/api/`, porte interne Docker o `localhost`. È salvato sul dispositivo;
+lo puoi cambiare dalle impostazioni account. Il cambio server richiede un nuovo
+accesso e conserva cache separate per server/account. È disponibile anche la
+modalità locale senza server. Non occorre ricompilare l’APK per cambiare dominio.
 
-```bash
-docker compose pull postgres backend web
-docker compose up -d --no-build --wait postgres backend web
-docker compose ps
-```
+## Aggiornare un’installazione esistente
 
-Con `RELEASE_TAG=latest` gli stessi comandi scaricano l’ultima release stabile.
-Per tornare a una versione precedente selezionane il tag e ripeti i comandi,
-ma verifica prima la compatibilità dello schema: le migrazioni Flyway non vengono
-annullate cambiando immagine. Se necessario ripristina anche il dump in un database
-vuoto, come descritto in [Database e migrazioni](Database-e-migrazioni).
+1. Esegui il backup **con il Compose precedente ancora in uso**:
 
-Il volume `dietreminder_postgres_data` sopravvive a `docker compose down`.
-**Non usare `down --volumes` se vuoi conservare i dati.** Il nome del progetto
-`dietreminder` deve restare invariato per riutilizzare lo stesso volume. Se parti
-da un’installazione esistente, verifica dove sono conservati i dati e fai un dump
-prima di passare a questo Compose: montare un nuovo volume non trasferisce i dati
-precedenti. Una nuova major PostgreSQL richiede una migrazione o backup/ripristino;
-non basta cambiare il tag dell’immagine. Cambiare `DB_PASSWORD` in `.env` non cambia
-la password di un ruolo già presente nel database.
+   ```bash
+   docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-acl' > backup-prima-aggiornamento.sql
+   ```
 
-## Sviluppo locale
+2. Conserva `.env`, dump e `GOOGLE_TOKEN_ENCRYPTION_KEY`. Non copiare l’esempio sopra
+   un `.env` già configurato: mantieni la password PostgreSQL effettiva.
+3. Sostituisci il Compose con quello di produzione della release e imposta
+   `RELEASE_TAG=2.0.1` nel tuo `.env`. Aggiorna il reverse proxy affinché tutto passi
+   dalla porta web. `BACKEND_PORT` e `BACKEND_BIND_ADDRESS` non vengono più usati.
+4. Esegui i comandi di avvio sopra. Flyway applica le migrazioni all’avvio.
 
-Per compilare i sorgenti e usare Mailpit segui [Avvio locale](Avvio-locale).
-Il Compose del repository mantiene le sezioni `build` per lo sviluppo; per la
-distribuzione usa il file sopra e `--no-build`.
+Il progetto continua a chiamarsi `dietreminder` e il volume PostgreSQL resta
+`dietreminder_postgres_data`, montato in `/var/lib/postgresql/data`. Verifica la
+provenienza dei dati prima di passare da un Compose senza volume persistente:
+montare un volume nuovo non trasferisce i dati precedenti. `down` conserva il
+volume; **`down --volumes` lo elimina**. Cambiare `DB_PASSWORD` in `.env` non cambia
+la password di un ruolo già inizializzato.
 
-Per sviluppare il backend dall’IDE, avvia soltanto PostgreSQL, esporta `DB_PASSWORD`
-e avvia `DietBackendApplication` con JDK 21. L’URL predefinito è
-`jdbc:postgresql://localhost:5432/dietreminder`; `DB_URL` e `DB_USERNAME` lo rendono
-configurabile. L’avvio dall’IDE richiede che PostgreSQL sia esposto su loopback,
-come nel Compose di sviluppo. Arresta prima il backend Compose per liberare la porta 8080.
+Per gli aggiornamenti successivi seleziona lo stesso tag di versione per entrambi
+i componenti con `RELEASE_TAG`, poi esegui `pull` e `up --no-build --wait`.
+`latest` segue la release stabile più recente; un tag esplicito consente di scegliere
+quando aggiornare. Sono pubblicati anche `vX.Y.Z` e `sha-<commit completo>`.
+Attendi entrambi i job GHCR del workflow `Release` prima di aggiornare.
 
-## Parametri operativi
+Per tornare a una versione precedente verifica prima la compatibilità dello
+schema: le migrazioni non si annullano cambiando immagine. Se necessario ripristina
+il dump in un database vuoto: [Database e migrazioni](Database-e-migrazioni).
+Per una nuova major PostgreSQL serve una migrazione o backup/ripristino.
 
-| Variabile                                                       | Uso                                                 |
-| --------------------------------------------------------------- | --------------------------------------------------- |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`                          | Connessione PostgreSQL del backend                  |
-| `RELEASE_TAG`                                                   | Tag GHCR comune a backend e web nel Compose di questa guida |
-| `BACKEND_BIND_ADDRESS`, `WEB_BIND_ADDRESS`                      | Interfacce esposte; predefinito loopback            |
-| `COMPOSE_PROFILES`                                              | `dev` abilita Mailpit; vuoto in produzione          |
-| `WEB_SECURE_COOKIES`                                            | `true` per il web pubblicato via HTTPS              |
-| `SPRING_MAIL_*`, `SMTP_AUTH`, `SMTP_STARTTLS`, `AUTH_MAIL_FROM` | Verifica email, stato registrazione e recupero                          |
-| `AUTH_SESSION_HOURS`                                            | Durata delle sessioni; predefinita 720 ore          |
-| `AUTH_ATTEMPT_LIMIT`                                            | Tentativi per finestra di 15 minuti; predefinito 30 |
-| `GOOGLE_*`                                                      | Accesso e backup opzionali: vedere la guida Google  |
+## Parametri principali
 
-Il Compose di questa guida usa `RELEASE_TAG`; non legge `BACKEND_IMAGE` o `WEB_IMAGE`.
-`DB_URL` viene costruito dal Compose usando `DB_NAME`; per un database esterno
-modifica anche la configurazione del servizio. `.env.example` nel repository
-contiene valori per lo sviluppo; `.env` non va aggiunto al repository.
+| Variabile | Uso |
+| --- | --- |
+| `RELEASE_TAG` | Stesso tag GHCR per backend e web |
+| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Database persistente; `DB_URL` è composto internamente |
+| `WEB_BIND_ADDRESS`, `WEB_PORT` | Unica porta pubblicata da Docker |
+| `WEB_SECURE_COOKIES` | `true` per il sito HTTPS |
+| `SPRING_MAIL_*`, `SMTP_AUTH`, `SMTP_STARTTLS`, `AUTH_MAIL_FROM` | SMTP reale |
+| `GOOGLE_*` | Accesso e backup, configurati solo sul backend |
+| `AUTH_SESSION_HOURS`, `AUTH_ATTEMPT_LIMIT` | Durata sessioni e quota autenticazione |
 
-## URL dell’APK
-
-Il valore predefinito di `backendBaseUrl` è l’indirizzo HTTP dell’emulatore, anche
-per la build release. Una build destinata agli utenti deve ricevere esplicitamente
-l’URL HTTPS del servizio, con slash finale:
-
-```bash
-./gradlew :android:assembleRelease -PbackendBaseUrl=https://api.example.com/
-```
-
-Il workflow release attuale non passa ancora questo parametro: configurarlo e
-validarlo prima di pubblicare un APK cloud. La release locale usa la firma debug
-se non trova il keystore; il workflow GitHub verifica invece la presenza dei segreti.
-
-## Limite attuale dietro proxy
-
-Il rate limiter usa `remoteAddr`. Nello stack web Nginx inoltra le richieste ma il
-backend non configura ancora una catena di proxy fidati: più utenti web possono
-quindi condividere la stessa quota. Prima di un utilizzo pubblico occorre definire
-e verificare questa configurazione; alzare la quota non risolve l’identificazione.
+Il Compose di produzione non usa `BACKEND_IMAGE`, `WEB_IMAGE` o il profilo Mailpit.
+Per sviluppare usa [Avvio locale](Avvio-locale); HTTP locale è ammesso soltanto
+nell’APK debug per `localhost`, `127.0.0.1` e l’host emulatore `10.0.2.2`.
 
 ## Aspetto delle notifiche email
 
