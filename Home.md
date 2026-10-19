@@ -4,9 +4,10 @@ Diet Reminder (**Memo Pasti** nell’interfaccia italiana Android) permette di o
 piani alimentari settimanali, pasti e spesa, con promemoria e widget Android e
 un’interfaccia web collegata allo stesso account.
 
-> Queste pagine descrivono il lavoro del branch `ISSUE-15`, ancora da integrare e
-> rilasciare. Le GitHub Releases già pubblicate possono offrire funzionalità diverse.
-> La versione del catalogo Gradle è attualmente `1.3.0-SNAPSHOT`.
+> La versione del catalogo Gradle è `2.0.0`, disponibile anche come release GitHub.
+> Per installare il servizio usa le immagini GHCR del repository seguendo
+> [Distribuzione](Distribuzione). Le versioni successive possono differire dalle
+> istruzioni di queste pagine: scegli sempre un tag esplicito per il server.
 
 ## Per usare l’app
 
@@ -24,7 +25,7 @@ un’interfaccia web collegata allo stesso account.
 | [Applicazione web](https://github.com/TatoniMatteo/DietReminder/wiki/Web)                                            | Frontend e sessioni browser                 |
 | [Database e migrazioni](https://github.com/TatoniMatteo/DietReminder/wiki/Database-e-migrazioni)                     | PostgreSQL, Room e ripristino               |
 | [Google e backup](https://github.com/TatoniMatteo/DietReminder/wiki/Google-e-backup)                                 | OAuth, Drive e chiavi                       |
-| [Distribuzione](https://github.com/TatoniMatteo/DietReminder/wiki/Distribuzione)                                     | Server, variabili e URL Android             |
+| [Distribuzione](https://github.com/TatoniMatteo/DietReminder/wiki/Distribuzione)                                     | Immagini GHCR, server, aggiornamenti e URL Android |
 | [Amministrazione e aggiornamenti](https://github.com/TatoniMatteo/DietReminder/wiki/Amministrazione-e-aggiornamenti) | Ruoli, utenti, release e compatibilità      |
 | [Test e CI](https://github.com/TatoniMatteo/DietReminder/wiki/Test-e-CI)                                             | Suite, report e soglie                      |
 | [Identità visiva](https://github.com/TatoniMatteo/DietReminder/wiki/Identita-visiva)                                 | Logo, icone e anteprime                     |

@@ -1,6 +1,8 @@
 # Avvio locale
 
-Percorso consigliato per avviare web, API e Android sul proprio computer.
+Percorso consigliato per avviare web, API e Android dai sorgenti sul proprio computer.
+Per installare le immagini già pubblicate su GitHub senza compilare, segui
+[Distribuzione](Distribuzione).
 
 Prerequisiti: Docker Engine con Docker Compose v2 o successivo; Android Studio
 con SDK 37 ed emulatore Pixel 7a; JDK 21 per eseguire Gradle fuori da Docker.
